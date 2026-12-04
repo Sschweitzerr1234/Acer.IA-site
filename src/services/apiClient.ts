@@ -1,4 +1,4 @@
-import { env } from '@/config/site';
+import { apiConfig } from '@/config/api';
 
 /** Erro padronizado retornado pela camada de API. */
 export class ApiError extends Error {
@@ -30,7 +30,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   signal?.addEventListener('abort', () => controller.abort(), { once: true });
 
   try {
-    const response = await fetch(`${env.apiBaseUrl}${path}`, {
+    const response = await fetch(`${apiConfig.baseUrl}${path}`, {
       ...rest,
       headers: {
         Accept: 'application/json',
@@ -44,8 +44,12 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     const data: unknown = await response.json().catch(() => null);
 
     if (!response.ok) {
+      const unavailable = [502, 503, 504].includes(response.status);
       const message =
-        (data as { error?: string } | null)?.error ?? `Erro ${response.status} ao comunicar com o servidor.`;
+        (data as { error?: string } | null)?.error ??
+        (unavailable
+          ? 'A API está indisponível no momento. Verifique se o backend está rodando.'
+          : `Erro ${response.status} ao comunicar com o servidor.`);
       throw new ApiError(message, response.status, data);
     }
 
@@ -55,7 +59,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     if (err instanceof DOMException && err.name === 'AbortError') {
       throw new ApiError('A requisição demorou demais ou foi cancelada.', 408);
     }
-    throw new ApiError('Não foi possível conectar ao servidor.', 0, err);
+    throw new ApiError('Não foi possível conectar à API. Verifique se o backend está rodando.', 0, err);
   } finally {
     window.clearTimeout(timeout);
   }

@@ -2,7 +2,7 @@
 
 Site do projeto **Aceler.IA Dev**: *Desenvolvimento e Benchmarking de um Framework de Inovação de Processos para Engenharia de Prompt Segura*. É um projeto de Pesquisa & Inovação do IFPR, Campus Assis Chateaubriand, ID 4318/2026.
 
-> Este repositório contém **apenas o front-end**. O backend ainda não foi implementado. Por enquanto, o front funciona sozinho com respostas simuladas (veja [Integração com o backend](#integração-com-o-backend)).
+> Este repositório contém **apenas o front-end**. A API fica em **[Dkzp/Aceler](https://github.com/Dkzp/Aceler)** (`backend/server.cjs`).
 
 ## Stack
 
@@ -43,7 +43,7 @@ npm run dev        # http://localhost:3000
 │   │   ├── sections/        # Seções da landing page (Hero, Framework, Playground...)
 │   │   ├── features/        # Blocos interativos (Terminal, Modal do Protocolo, Teste com LLM)
 │   │   └── ui/              # Componentes reutilizáveis (Section, Modal, CopyButton, CodeBlock...)
-│   ├── config/site.ts       # Navegação e variáveis de ambiente
+│   ├── config/              # site.ts (navegação) e api.ts (URL da API)
 │   ├── data/                # Conteúdo estático (pilares, casos, benchmark, ODS, protocolo)
 │   ├── hooks/               # Hooks (clipboard, seção ativa, scroll)
 │   ├── lib/                 # Utilitários puros (formatação do prompt, download, cn)
@@ -62,37 +62,51 @@ npm run dev        # http://localhost:3000
 
 ## Integração com o backend
 
-Toda comunicação com o servidor passa por `src/services/`:
+A API está no repositório **[Dkzp/Aceler](https://github.com/Dkzp/Aceler)**. Toda comunicação com ela passa por `src/services/`:
 
-- `apiClient.ts`: wrapper de `fetch` com timeout, cancelamento e erros padronizados (`ApiError`).
-- `promptService.ts`: envio de prompts para a LLM, já com o contrato definido:
+| Endpoint             | Uso no front                                        |
+| -------------------- | --------------------------------------------------- |
+| `GET /api/health`    | Indicador *API online / offline* no Playground      |
+| `POST /api/prompts`  | Botão **Enviar Prompt** do painel “Testar com uma LLM” |
 
 ```http
 POST /api/prompts
 Content-Type: application/json
 
-{
-  "context": "...", "objective": "...", "code": "...",
-  "error": "...", "directive": "...",
-  "provider": "gemini" | "openai"
-}
+{ "context": "...", "objective": "...", "code": "...", "error": "...", "directive": "...", "provider": "gemini" | "openai" }
 ```
 
 ```jsonc
 // 200
-{ "provider": "gemini", "content": "...", "simulated": false }
+{ "provider": "gemini", "content": "...", "simulated": true }
 // 400
 { "error": "Preencha os cinco campos do prompt.", "fields": ["code"] }
 ```
 
-O painel **“Testar com uma LLM”** do Playground já consome esse serviço. Para ligar o backend real:
+### Rodando front + API localmente
 
-1. Copie `.env.example` para `.env.local`.
-2. Defina `VITE_USE_MOCK_API="false"`.
-3. Em desenvolvimento, defina `VITE_DEV_API_PROXY="http://127.0.0.1:3001"` (ou a porta do seu servidor). O Vite encaminha `/api/*` para ele.
-4. Em produção, sirva o front e a API na mesma origem ou defina `VITE_API_BASE_URL`.
+```bash
+# terminal 1 — API (repositório Dkzp/Aceler)
+cd Aceler/backend && npm install && node server.cjs   # http://127.0.0.1:3001
 
-> ⚠️ **Nunca** coloque chaves de API (Gemini, OpenAI...) em variáveis `VITE_*`. Elas ficam visíveis no navegador. As chaves devem ficar só no backend.
+# terminal 2 — este front-end
+npm run dev                                           # http://localhost:3000
+```
+
+Em desenvolvimento, o Vite encaminha `/api/*` para `http://127.0.0.1:3001` automaticamente. Para usar outra porta, defina `VITE_DEV_API_PROXY`.
+
+### Apontando para a API publicada
+
+Basta trocar a URL em **um único lugar**:
+
+- `src/config/api.ts` → constante `API_URL`, **ou**
+- variável de ambiente `VITE_API_BASE_URL` (no `.env.local` ou no painel do host, ex.: Vercel/Netlify).
+
+> Se a API ficar em outro domínio, o backend precisa liberar **CORS** para o domínio do site. Hoje o `server.cjs` também só escuta em `127.0.0.1`; para publicar, ele deve escutar em `0.0.0.0` (ou na porta definida pelo host).
+
+Para testar o front sem a API, use `VITE_USE_MOCK_API="true"` (respostas simuladas).
+
+> ⚠️ **Nunca** coloque chaves de API (Gemini, OpenAI...) em variáveis `VITE_*`. Elas ficam visíveis no navegador; as chaves devem ficar só no backend.
 
 ## Deploy
 

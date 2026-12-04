@@ -16,11 +16,11 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 3000,
       host: true,
-      // Quando o backend existir, as chamadas a /api serão encaminhadas para ele.
-      // Defina VITE_DEV_API_PROXY no .env (ex.: http://127.0.0.1:3001).
-      proxy: env.VITE_DEV_API_PROXY
-        ? { '/api': { target: env.VITE_DEV_API_PROXY, changeOrigin: true } }
-        : undefined,
+      // Em desenvolvimento, /api é encaminhado para o backend local
+      // (https://github.com/Dkzp/Aceler → backend/server.cjs, porta 3001).
+      proxy: {
+        '/api': { target: env.VITE_DEV_API_PROXY || 'http://127.0.0.1:3001', changeOrigin: true },
+      },
     },
     preview: {
       port: 4173,

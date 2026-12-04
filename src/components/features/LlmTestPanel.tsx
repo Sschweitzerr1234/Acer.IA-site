@@ -2,10 +2,16 @@ import { AlertTriangle, Loader2, Send, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { env } from '@/config/site';
 import type { FivePillarsPrompt } from '@/lib/prompt';
 import { ApiError } from '@/services/apiClient';
-import { llmProviders, submitPrompt, type LlmProvider, type SubmitPromptResponse } from '@/services/promptService';
+import {
+  checkApiHealth,
+  llmProviders,
+  submitPrompt,
+  type ApiHealth,
+  type LlmProvider,
+  type SubmitPromptResponse,
+} from '@/services/promptService';
 
 interface LlmTestPanelProps {
   prompt: FivePillarsPrompt;
@@ -15,17 +21,25 @@ interface LlmTestPanelProps {
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
 /**
- * Envia o prompt para o backend (/api/prompts).
- * Enquanto o backend não existir, o serviço responde em modo simulado.
+ * Envia o prompt para o backend (POST /api/prompts) e mostra a resposta.
  */
 export function LlmTestPanel({ prompt, disabled }: LlmTestPanelProps) {
   const [provider, setProvider] = useState<LlmProvider>('gemini');
   const [status, setStatus] = useState<Status>('idle');
   const [response, setResponse] = useState<SubmitPromptResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
+  const [health, setHealth] = useState<ApiHealth | 'checking'>('checking');
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void checkApiHealth(controller.signal).then((result) => {
+      if (!controller.signal.aborted) setHealth(result);
+    });
+    return () => controller.abort();
+  }, []);
 
   const handleSubmit = async () => {
     abortRef.current?.abort();
@@ -38,11 +52,13 @@ export function LlmTestPanel({ prompt, disabled }: LlmTestPanelProps) {
       const result = await submitPrompt({ ...prompt, provider }, controller.signal);
       setResponse(result);
       setStatus('success');
+      if (health === 'offline') setHealth('online');
     } catch (err) {
       if (controller.signal.aborted) {
         setStatus('idle');
         return;
       }
+      if (err instanceof ApiError && [0, 502, 503, 504].includes(err.status)) setHealth('offline');
       setErrorMessage(err instanceof ApiError ? err.message : 'Erro inesperado ao enviar o prompt.');
       setStatus('error');
     }
@@ -54,11 +70,7 @@ export function LlmTestPanel({ prompt, disabled }: LlmTestPanelProps) {
     <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-white">Testar com uma LLM</h3>
-        {env.useMockApi && (
-          <span className="rounded border border-amber-800/60 bg-amber-950/40 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-300">
-            Modo demonstração
-          </span>
-        )}
+        <HealthBadge health={health} />
       </div>
 
       <SegmentedControl
@@ -107,10 +119,30 @@ export function LlmTestPanel({ prompt, disabled }: LlmTestPanelProps) {
             <p className="mb-1.5 font-mono text-[11px] text-slate-400">
               Resposta {response.simulated ? '(simulada)' : ''}:
             </p>
-            <CodeBlock code={response.content} copyable copyTitle="Copiar resposta" className="max-h-64" />
+            <CodeBlock code={response.content} copyable copyTitle="Copiar resposta" className="max-h-64 [&_pre]:whitespace-pre-wrap [&_pre]:break-words" />
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+const healthStyles: Record<ApiHealth | 'checking', { label: string; className: string; dot: string }> = {
+  checking: { label: 'Verificando API…', className: 'border-slate-700 text-slate-400', dot: 'bg-slate-500 animate-pulse' },
+  online: { label: 'API online', className: 'border-emerald-800/60 bg-emerald-950/40 text-emerald-300', dot: 'bg-emerald-400' },
+  offline: { label: 'API offline', className: 'border-red-800/60 bg-red-950/40 text-red-300', dot: 'bg-red-400' },
+  mock: { label: 'Modo demonstração', className: 'border-amber-800/60 bg-amber-950/40 text-amber-300', dot: 'bg-amber-400' },
+};
+
+function HealthBadge({ health }: { health: ApiHealth | 'checking' }) {
+  const style = healthStyles[health];
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${style.className}`}
+      role="status"
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} aria-hidden />
+      {style.label}
+    </span>
   );
 }
