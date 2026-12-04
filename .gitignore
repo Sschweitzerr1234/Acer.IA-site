@@ -1,8 +1,24 @@
+# Dependências
 node_modules/
-build/
+
+# Build
 dist/
+build/
 coverage/
-.DS_Store
-*.log
-.env*
+*.tsbuildinfo
+
+# Ambiente
+.env
+.env.*
 !.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

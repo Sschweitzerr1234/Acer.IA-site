@@ -3,7 +3,6 @@ export interface ODSItem {
   title: string;
   tagline: string;
   color: string;
-  badgeColor: string;
   targetMEC: string;
   description: string;
   concreteActions: string[];
@@ -17,7 +16,6 @@ export const odsData: ODSItem[] = [
     title: 'Educação de Qualidade',
     tagline: 'Letramento Crítico em IA e Superação da Caixa-Preta',
     color: '#C5192D',
-    badgeColor: 'bg-red-500/10 text-red-400 border-red-500/20',
     targetMEC: 'Meta 4.4 & Diretrizes MEC (2026) para IA na Rede Federal',
     description: 'Transforma o ensino de programação no IFPR. Em vez de usar IA como gerador cego de código, o estudante atua como auditor crítico, exercitando decomposição algorítmica, verificação formal e governança sintática.',
     concreteActions: [
@@ -33,7 +31,6 @@ export const odsData: ODSItem[] = [
     title: 'Trabalho Decente & Crescimento',
     tagline: 'Capacitação Técnica de Alta Performance para o Mercado Dev',
     color: '#A21942',
-    badgeColor: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
     targetMEC: 'Meta 8.2 — Diversificação tecnológica e produtividade de valor agregado',
     description: 'Prepara desenvolvedores juniores para ingressarem na indústria como profissionais que não apenas consomem IA, mas sabem auditar, mitigar vulnerabilidades e prevenir débitos técnicos catastróficos nas empresas.',
     concreteActions: [
@@ -49,7 +46,6 @@ export const odsData: ODSItem[] = [
     title: 'Indústria, Inovação & Infraestrutura',
     tagline: 'Transferência Tecnológica para o APL de TI do Oeste Paranaense',
     color: '#FD6925',
-    badgeColor: 'bg-orange-500/10 text-orange-400 border-orange-500/20',
     targetMEC: 'Meta 9.5 & Transferência de Conhecimento Acadêmico-Empresarial',
     description: 'O protocolo do Aceler.IA Dev é transferido diretamente para as startups, incubadoras e software houses do Arranjo Produtivo Local (APL) de TI do Oeste do Paraná, elevando a maturidade de segurança do ecossistema.',
     concreteActions: [
